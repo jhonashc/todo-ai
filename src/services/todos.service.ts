@@ -1,10 +1,10 @@
 import { HTTPException } from 'hono/http-exception'
 
-import { Todo } from '@/interfaces/todos.interface'
+import type { Todo } from '@/interfaces/todos.interface'
 
 import { TodosRepository } from '@/repositories/todos.repository'
 
-import { CreateTodoInput } from '@/schemas/todos.schema'
+import type { CreateTodoInput } from '@/schemas/todos.schema'
 
 export class TodosServie {
   constructor(private readonly todosRepository: TodosRepository) {}
