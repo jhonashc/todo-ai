@@ -9,9 +9,9 @@ import type { CreateTodoInput } from '@/schemas/todos.schema'
 export class TodosRepository {
   async createTodo(input: CreateTodoInput): Promise<Todo | null> {
     const [row] = await sql<TodoRow[]>`
-        INSERT INTO todos (title, description)
-        VALUES (${input.title}, ${input.description})
-        RETURNING id, title, description, completed, created_at
+      INSERT INTO todos (title, description)
+      VALUES (${input.title}, ${input.description})
+      RETURNING id, title, description, completed, created_at
     `
 
     return row ? TodosMapper.toTodo(row) : null

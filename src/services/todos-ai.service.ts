@@ -6,6 +6,8 @@ import type {
 
 import { createTodoToolSchema, tools } from '@/ai/todos-ai.tools'
 
+import { AppError } from '@/errors/app-error'
+
 import type { Todo } from '@/interfaces/todos.interface'
 
 import {
@@ -13,7 +15,7 @@ import {
   type CreateTodosFromChatInput,
 } from '@/schemas/todos.schema'
 
-import { TodosServie } from './todos.service'
+import { TodosServie } from '@/services/todos.service'
 
 const MAX_STEPS = 5
 const INSTRUCTIONS = [
@@ -76,7 +78,9 @@ export class TodosAiService {
       }
     }
 
-    throw new Error('The agent exceeded the maximum number of steps')
+    throw AppError.internalServer(
+      'The agent exceeded the maximum number of steps',
+    )
   }
 
   private async executeTool(
