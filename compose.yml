@@ -1,7 +1,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg18
-    container_name: hono_postgres
+    container_name: todo_pg_db
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
