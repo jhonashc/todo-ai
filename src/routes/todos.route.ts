@@ -37,12 +37,14 @@ router.post('/', zValidator('json', createTodoSchema), async (c) => {
 })
 
 router.post('/ai', zValidator('json', createTodosFromChatSchema), async (c) => {
-  const chatResponse = await todosAiService.chat(c.req.valid('json'))
+  const createdTodos = await todosAiService.createTodosFromChat(
+    c.req.valid('json'),
+  )
 
   return c.json(
     {
       success: true,
-      ...chatResponse,
+      ...createdTodos,
     },
     201,
   )

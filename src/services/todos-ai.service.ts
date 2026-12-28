@@ -26,7 +26,7 @@ const INSTRUCTIONS = [
 
 type ToolResult = { tool: 'create_todo'; data: Todo }
 
-export interface TodosAiResponse {
+export interface CreateTodosFromChatResponse {
   message: string
   data: Todo[]
 }
@@ -38,7 +38,9 @@ export class TodosAiService {
     private readonly model: string,
   ) {}
 
-  async chat({ prompt }: CreateTodosFromChatInput): Promise<TodosAiResponse> {
+  async createTodosFromChat({
+    prompt,
+  }: CreateTodosFromChatInput): Promise<CreateTodosFromChatResponse> {
     const input: ResponseInput = [{ role: 'user', content: prompt }]
     const results: ToolResult[] = []
 
