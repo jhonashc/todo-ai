@@ -1,7 +1,9 @@
 {
   "name": "todo-ai",
+  "version": "1.0.0",
   "scripts": {
-    "dev": "bun run --hot src/index.ts"
+    "dev": "bun run --hot src/index.ts",
+    "db:migrate": "bun run src/db/migrate.ts"
   },
   "dependencies": {
     "hono": "^5.0.0",
