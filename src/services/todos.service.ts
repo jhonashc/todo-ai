@@ -1,4 +1,4 @@
-import { HTTPException } from 'hono/http-exception'
+import { AppError } from '@/errors/app-error'
 
 import type { Todo } from '@/interfaces/todos.interface'
 
@@ -13,9 +13,7 @@ export class TodosServie {
     const createdTodo = await this.todosRepository.createTodo(input)
 
     if (!createdTodo) {
-      throw new HTTPException(409, {
-        message: 'The todo has not been created',
-      })
+      throw AppError.conflict('The todo has not been created')
     }
 
     return createdTodo
