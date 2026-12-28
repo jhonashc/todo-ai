@@ -1,8 +1,11 @@
 import { Hono } from 'hono'
-import { zValidator } from '@hono/zod-validator'
+
+import { StatusCodes } from 'http-status-codes'
 
 import { env } from '@/config/env'
 import { openai } from '@/config/openai'
+
+import { validate } from '@/middlewares/validator.middleware'
 
 import { TodosRepository } from '@/repositories/todos.repository'
 
@@ -24,7 +27,7 @@ const todosAiService = new TodosAiService(
   env.OPENROUTER_MODEL,
 )
 
-router.post('/', zValidator('json', createTodoSchema), async (c) => {
+router.post('/', validate('json', createTodoSchema), async (c) => {
   const createdTodo = await todosService.createTodo(c.req.valid('json'))
 
   return c.json(
@@ -32,11 +35,11 @@ router.post('/', zValidator('json', createTodoSchema), async (c) => {
       success: true,
       data: createdTodo,
     },
-    201,
+    StatusCodes.CREATED,
   )
 })
 
-router.post('/ai', zValidator('json', createTodosFromChatSchema), async (c) => {
+router.post('/ai', validate('json', createTodosFromChatSchema), async (c) => {
   const createdTodos = await todosAiService.createTodosFromChat(
     c.req.valid('json'),
   )
@@ -46,7 +49,7 @@ router.post('/ai', zValidator('json', createTodosFromChatSchema), async (c) => {
       success: true,
       ...createdTodos,
     },
-    201,
+    StatusCodes.CREATED,
   )
 })
 
