@@ -1,10 +1,11 @@
-import OpenAI from 'openai'
 import type {
   ResponseFunctionToolCall,
   ResponseInput,
 } from 'openai/resources/responses/responses'
 
 import { createTodoToolSchema, tools } from '@/ai/todos-ai.tools'
+
+import { openai } from '@/config/openai'
 
 import { AppError } from '@/errors/app-error'
 
@@ -28,14 +29,13 @@ const INSTRUCTIONS = [
 
 type ToolResult = { tool: 'create_todo'; data: Todo }
 
-export interface CreateTodosFromChatResponse {
+interface CreateTodosFromChatResponse {
   message: string
   data: Todo[]
 }
 
 export class TodosAiService {
   constructor(
-    private readonly openai: OpenAI,
     private readonly todosService: TodosServie,
     private readonly model: string,
   ) {}
@@ -47,9 +47,9 @@ export class TodosAiService {
     const results: ToolResult[] = []
 
     for (let step = 0; step < MAX_STEPS; step++) {
-      const response = await this.openai.responses.create({
+      const response = await openai.responses.create({
         model: this.model,
-        instructions: INSTRUCTIONS.join(),
+        instructions: INSTRUCTIONS.join('\n'),
         input,
         tools,
         parallel_tool_calls: true,

@@ -3,7 +3,6 @@ import { Hono } from 'hono'
 import { StatusCodes } from 'http-status-codes'
 
 import { env } from '@/config/env'
-import { openai } from '@/config/openai'
 
 import { validate } from '@/middlewares/validator.middleware'
 
@@ -21,11 +20,7 @@ const router = new Hono()
 
 const todosService = new TodosServie(new TodosRepository())
 
-const todosAiService = new TodosAiService(
-  openai,
-  todosService,
-  env.OPENROUTER_MODEL,
-)
+const todosAiService = new TodosAiService(todosService, env.OPENROUTER_MODEL)
 
 router.post('/', validate('json', createTodoSchema), async (c) => {
   const createdTodo = await todosService.createTodo(c.req.valid('json'))
