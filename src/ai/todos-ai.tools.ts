@@ -12,7 +12,7 @@ export const createTodoToolSchema = z.object({
   ),
 })
 
-const TOOL_DESCRIPTION = [
+const CREATE_TODO_DESCRIPTION = [
   'Creates a new pending task in the todo list.',
   'When to use: user asks to add, write down, or be reminded of a task.',
   'Multi-task rule: call once per task if multiple tasks are mentioned.',
@@ -23,7 +23,7 @@ const TOOL_DESCRIPTION = [
 export const tools = [
   zodResponsesFunction({
     name: 'create_todo',
-    description: TOOL_DESCRIPTION.join('\n'),
+    description: CREATE_TODO_DESCRIPTION.join('\n'),
     parameters: createTodoToolSchema,
   }),
 ]

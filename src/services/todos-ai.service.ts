@@ -19,7 +19,7 @@ import {
 import { TodosServie } from '@/services/todos.service'
 
 const MAX_STEPS = 5
-const INSTRUCTIONS = [
+const CREATE_TODOS_INSTRUCTION = [
   'You are a todo list assistant.',
   'Reply in the language the user uses, briefly.',
   'You can only create tasks. If asked for anything else, say you cannot do it yet.',
@@ -49,7 +49,7 @@ export class TodosAiService {
     for (let step = 0; step < MAX_STEPS; step++) {
       const response = await openai.responses.create({
         model: this.model,
-        instructions: INSTRUCTIONS.join('\n'),
+        instructions: CREATE_TODOS_INSTRUCTION.join('\n'),
         input,
         tools,
         parallel_tool_calls: true,
