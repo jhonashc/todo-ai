@@ -1,4 +1,7 @@
-import type { ListTodosInput } from '@/ai/todos-ai.tools'
+import type {
+  CompleteTodoToolInput,
+  ListTodosToolInput,
+} from '@/ai/todos-ai.tools'
 
 import { AppError } from '@/errors/app-error'
 
@@ -21,7 +24,17 @@ export class TodosServie {
     return createdTodo
   }
 
-  listTodos(input: ListTodosInput): Promise<Todo[]> {
+  listTodos(input: ListTodosToolInput): Promise<Todo[]> {
     return this.todosRepository.listTodos(input)
+  }
+
+  async completeTodo(id: CompleteTodoToolInput): Promise<Todo> {
+    const completedTodo = await this.todosRepository.completeTodo(id)
+
+    if (!completedTodo) {
+      throw AppError.notFound('The todo has not been completed')
+    }
+
+    return completedTodo
   }
 }

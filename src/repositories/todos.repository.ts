@@ -1,4 +1,7 @@
-import type { ListTodosInput } from '@/ai/todos-ai.tools'
+import type {
+  CompleteTodoToolInput,
+  ListTodosToolInput,
+} from '@/ai/todos-ai.tools'
 
 import { sql } from '@/db/client'
 
@@ -22,7 +25,7 @@ export class TodosRepository {
     return row ? TodosMapper.toTodo(row) : null
   }
 
-  async listTodos({ search, completed }: ListTodosInput): Promise<Todo[]> {
+  async listTodos({ search, completed }: ListTodosToolInput): Promise<Todo[]> {
     // escapa %, _ y \ para buscarlos como texto literal
     const term = search?.trim().replace(/[\\%_]/g, '\\$&')
 
@@ -45,5 +48,16 @@ export class TodosRepository {
     `
 
     return rows.map((row) => TodosMapper.toTodo(row))
+  }
+
+  async completeTodo({ id }: CompleteTodoToolInput): Promise<Todo | null> {
+    const [row] = await sql<TodoRow[]>`
+      UPDATE todos
+      SET completed = TRUE
+      WHERE id = ${id}
+      RETURNING id, title, description, completed, created_at
+    `
+
+    return row ? TodosMapper.toTodo(row) : null
   }
 }
