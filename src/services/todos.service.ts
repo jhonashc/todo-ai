@@ -1,3 +1,5 @@
+import type { ListTodosInput } from '@/ai/todos-ai.tools'
+
 import { AppError } from '@/errors/app-error'
 
 import type { Todo } from '@/interfaces/todos.interface'
@@ -17,5 +19,9 @@ export class TodosServie {
     }
 
     return createdTodo
+  }
+
+  async listTodos(input: ListTodosInput): Promise<Todo[]> {
+    return await this.todosRepository.listTodos(input)
   }
 }
