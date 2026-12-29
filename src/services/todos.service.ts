@@ -7,7 +7,7 @@ import { AppError } from '@/errors/app-error'
 
 import type { Todo } from '@/interfaces/todos.interface'
 
-import { TodosRepository } from '@/repositories/todos.repository'
+import type { TodosRepository } from '@/repositories/todos.repository'
 
 import type { CreateTodoInput } from '@/schemas/todos.schema'
 

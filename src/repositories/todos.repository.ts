@@ -5,7 +5,7 @@ import type {
 
 import { sql } from '@/db/client'
 
-import { Todo, TodoRow } from '@/interfaces/todos.interface'
+import type { Todo, TodoRow } from '@/interfaces/todos.interface'
 
 import { TodosMapper } from '@/mappers/todos.mapper'
 

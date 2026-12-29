@@ -3,8 +3,6 @@ import type {
   ResponseInput,
 } from 'openai/resources/responses/responses'
 
-import z from 'zod'
-
 import {
   completeTodoToolSchema,
   createTodoToolSchema,
@@ -19,7 +17,7 @@ import type { Todo } from '@/interfaces/todos.interface'
 
 import { createTodoSchema, type TodoChatInput } from '@/schemas/todos.schema'
 
-import { TodosServie } from '@/services/todos.service'
+import type { TodosServie } from '@/services/todos.service'
 
 const MAX_STEPS = 5
 
