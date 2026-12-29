@@ -34,12 +34,29 @@ const INSTRUCTIONS = [
   'If it is unclear what the task is, ask instead of guessing.',
 ]
 
-interface ChatResponse {
-  message: string
-  data: Todo[]
+interface ChatData {
+  created: Todo[]
+  listed: Todo[]
+  completed: Todo[]
 }
 
-type Handler = (args: unknown, created: Todo[]) => Promise<unknown>
+const DATA_KEYS: Record<ToolName, keyof ChatData> = {
+  [ToolName.CREATE_TODO]: 'created',
+  [ToolName.LIST_TODOS]: 'listed',
+  [ToolName.COMPLETE_TODO]: 'completed',
+}
+
+interface ChatResponse {
+  message: string
+  data: ChatData
+}
+
+interface ToolExecution {
+  output: string
+  todos: Todo[]
+}
+
+type Handler = (args: unknown) => Promise<Todo[]>
 
 export class TodosAiService {
   constructor(
@@ -48,35 +65,27 @@ export class TodosAiService {
   ) {}
 
   private readonly handlers: Record<ToolName, Handler> = {
-    [ToolName.CREATE_TODO]: async (args, created) => {
+    [ToolName.CREATE_TODO]: async (args) => {
       const input = createTodoSchema.parse(createTodoToolSchema.parse(args))
 
-      const createdTodo = await this.todosService.createTodo(input)
-      created.push(createdTodo)
-
-      return createdTodo
+      return [await this.todosService.createTodo(input)]
     },
-    [ToolName.LIST_TODOS]: async (args, todos) => {
+    [ToolName.LIST_TODOS]: async (args) => {
       const filters = listTodosToolSchema.parse(args)
 
-      const todosFounded = await this.todosService.listTodos(filters)
-      todos.push(...todosFounded)
-
-      return todosFounded
+      return this.todosService.listTodos(filters)
     },
-    [ToolName.COMPLETE_TODO]: async (args, todos) => {
+    [ToolName.COMPLETE_TODO]: async (args) => {
       const { id } = completeTodoToolSchema.parse(args)
 
-      const completedTodo = await this.todosService.completeTodo({ id })
-      todos.push(completedTodo)
-
-      return completedTodo
+      return [await this.todosService.completeTodo({ id })]
     },
   }
 
   async chat({ prompt }: TodoChatInput): Promise<ChatResponse> {
     const input: ResponseInput = [{ role: 'user', content: prompt }]
-    const created: Todo[] = []
+
+    const data: ChatData = { created: [], listed: [], completed: [] }
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const response = await openai.responses.create({
@@ -92,45 +101,57 @@ export class TodosAiService {
       )
 
       if (calls.length === 0) {
-        return { message: response.output_text, data: created }
+        return { message: response.output_text, data: this.cleanData(data) }
       }
 
       input.push(...(response.output as ResponseInput))
 
       for (const call of calls) {
+        const { output, todos } = await this.executeTool(call)
+
+        if (todos.length > 0)
+          data[DATA_KEYS[call.name as ToolName]].push(...todos)
+
         input.push({
           type: 'function_call_output',
           call_id: call.call_id,
-          output: await this.executeTool(call, created),
+          output,
         })
       }
     }
 
     return {
       message: `I couldn't finish everything. Review your tasks before trying again.`,
-      data: created,
+      data: this.cleanData(data),
     }
   }
 
   private async executeTool(
     call: ResponseFunctionToolCall,
-    created: Todo[],
-  ): Promise<string> {
-    try {
-      if (!Object.hasOwn(this.handlers, call.name)) {
-        return `Unknown function: ${call.name}`
-      }
+  ): Promise<ToolExecution> {
+    if (!Object.hasOwn(this.handlers, call.name)) {
+      return { output: `Unknown function: ${call.name}`, todos: [] }
+    }
 
-      const handler = this.handlers[call.name as ToolName]
-      const output = await handler(JSON.parse(call.arguments), created)
+    const handler = this.handlers[call.name as ToolName]
+    const todos = await handler(JSON.parse(call.arguments))
 
-      return JSON.stringify(output)
-    } catch (error) {
-      console.error(error)
+    return { output: JSON.stringify(todos), todos }
+  }
 
-      return error instanceof z.ZodError
-        ? `Invalid arguments: ${z.prettifyError(error)}`
-        : 'The tool failed.'
+  private cleanData({ created, listed, completed }: ChatData): ChatData {
+    const completedById = new Map(completed.map((todo) => [todo.id, todo]))
+
+    const listedById = new Map(
+      listed
+        .filter((todo) => !completedById.has(todo.id))
+        .map((todo) => [todo.id, todo]),
+    )
+
+    return {
+      created: created.map((todo) => completedById.get(todo.id) ?? todo),
+      listed: [...listedById.values()],
+      completed: [...completedById.values()],
     }
   }
 }
