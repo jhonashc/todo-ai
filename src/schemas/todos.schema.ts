@@ -9,9 +9,9 @@ export const createTodoSchema = z.object({
   description: z.string().trim().nullable().optional(),
 })
 
-export const createTodosFromChatSchema = z.object({
+export const todoChatSchema = z.object({
   prompt: z.string().trim().min(1).max(500),
 })
 
 export type CreateTodoInput = z.infer<typeof createTodoSchema>
-export type CreateTodosFromChatInput = z.infer<typeof createTodosFromChatSchema>
+export type TodoChatInput = z.infer<typeof todoChatSchema>
