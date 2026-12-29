@@ -41,7 +41,7 @@ export class TodosRepository {
       FROM todos
       WHERE TRUE ${searchFilter} ${completedFilter}
       ORDER BY created_at DESC
-      LIMIT 7
+      LIMIT 5
     `
 
     return rows.map((row) => TodosMapper.toTodo(row))

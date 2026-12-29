@@ -22,12 +22,12 @@ export const listTodosToolSchema = z.object({
     .string()
     .nullable()
     .describe(
-      'Keyword to match in title or description. Null for no text filter.',
+      'Single keyword, preferably a word stem (e.g. "proteina"). Null for no text filter.',
     ),
   completed: z
     .boolean()
     .nullable()
-    .describe('true = done, false = pending, null = both.'),
+    .describe('true = only completed, false = only pending, null = both.'),
 })
 
 export const tools = [
@@ -45,8 +45,10 @@ export const tools = [
   zodResponsesFunction({
     name: ToolName.LIST_TODOS,
     description: [
-      'Lists or searches tasks.',
-      'Call it first to get the ID before updating or deleting.',
+      'Lists or searches existing tasks.',
+      'When to use: user asks what tasks they have, what is pending or completed, or looks for a specific task.',
+      'Returns only the most recent matches, so the results may not include every task.',
+      'Do not use for: creating, editing, completing, or deleting tasks.',
     ].join('\n'),
     parameters: listTodosToolSchema,
   }),
