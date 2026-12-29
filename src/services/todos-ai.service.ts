@@ -27,8 +27,10 @@ const INSTRUCTIONS = [
   'Reply in the language the user uses, briefly.',
   'You can only create, list and search tasks. If asked for anything else, say you cannot do it yet.',
   'Only say a task was created if the tool confirms it. If it fails, say which one was not created.',
+  'For any question about existing tasks, call list_todos again. Do not answer from earlier messages.',
+  'When listing tasks, include every task returned by the tool, one per line.',
   'Only mention tasks returned by the tools. Never invent them.',
-  'If the request is unclear, ask instead of guessing.',
+  'If it is unclear what the task is, ask instead of guessing.',
 ]
 
 interface ChatResponse {
