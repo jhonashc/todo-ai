@@ -21,7 +21,7 @@ export class TodosServie {
     return createdTodo
   }
 
-  async listTodos(input: ListTodosInput): Promise<Todo[]> {
-    return await this.todosRepository.listTodos(input)
+  listTodos(input: ListTodosInput): Promise<Todo[]> {
+    return this.todosRepository.listTodos(input)
   }
 }
