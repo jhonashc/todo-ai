@@ -3,36 +3,40 @@ import type {
   ResponseInput,
 } from 'openai/resources/responses/responses'
 
-import { createTodoToolSchema, tools } from '@/ai/todos-ai.tools'
+import z from 'zod'
+
+import {
+  createTodoToolSchema,
+  listTodosToolSchema,
+  ToolName,
+  tools,
+} from '@/ai/todos-ai.tools'
 
 import { openai } from '@/config/openai'
 
-import { AppError } from '@/errors/app-error'
-
 import type { Todo } from '@/interfaces/todos.interface'
 
-import {
-  createTodoSchema,
-  type CreateTodosFromChatInput,
-} from '@/schemas/todos.schema'
+import { createTodoSchema, type TodoChatInput } from '@/schemas/todos.schema'
 
 import { TodosServie } from '@/services/todos.service'
 
 const MAX_STEPS = 5
-const CREATE_TODOS_INSTRUCTION = [
+
+const INSTRUCTIONS = [
   'You are a todo list assistant.',
   'Reply in the language the user uses, briefly.',
-  'You can only create tasks. If asked for anything else, say you cannot do it yet.',
+  'You can only create, list and search tasks. If asked for anything else, say you cannot do it yet.',
   'Only say a task was created if the tool confirms it. If it fails, say which one was not created.',
-  'If it is unclear what the task is, ask instead of guessing.',
+  'Only mention tasks returned by the tools. Never invent them.',
+  'If the request is unclear, ask instead of guessing.',
 ]
 
-type ToolResult = { tool: 'create_todo'; data: Todo }
-
-interface CreateTodosFromChatResponse {
+interface ChatResponse {
   message: string
   data: Todo[]
 }
+
+type Handler = (args: unknown, created: Todo[]) => Promise<unknown>
 
 export class TodosAiService {
   constructor(
@@ -40,16 +44,33 @@ export class TodosAiService {
     private readonly model: string,
   ) {}
 
-  async createTodosFromChat({
-    prompt,
-  }: CreateTodosFromChatInput): Promise<CreateTodosFromChatResponse> {
+  private readonly handlers: Record<ToolName, Handler> = {
+    [ToolName.CREATE_TODO]: async (args, created) => {
+      const input = createTodoSchema.parse(createTodoToolSchema.parse(args))
+
+      const createdTodo = await this.todosService.createTodo(input)
+      created.push(createdTodo)
+
+      return createdTodo
+    },
+    [ToolName.LIST_TODOS]: async (args, todos) => {
+      const filters = listTodosToolSchema.parse(args)
+
+      const todosFounded = await this.todosService.listTodos(filters)
+      todos.push(...todosFounded)
+
+      return todosFounded
+    },
+  }
+
+  async chat({ prompt }: TodoChatInput): Promise<ChatResponse> {
     const input: ResponseInput = [{ role: 'user', content: prompt }]
-    const results: ToolResult[] = []
+    const created: Todo[] = []
 
     for (let step = 0; step < MAX_STEPS; step++) {
       const response = await openai.responses.create({
         model: this.model,
-        instructions: CREATE_TODOS_INSTRUCTION.join('\n'),
+        instructions: INSTRUCTIONS.join('\n'),
         input,
         tools,
         parallel_tool_calls: true,
@@ -60,11 +81,7 @@ export class TodosAiService {
       )
 
       if (calls.length === 0) {
-        const data = results
-          .filter((result) => result.tool === 'create_todo')
-          .map((result) => result.data)
-
-        return { message: response.output_text, data }
+        return { message: response.output_text, data: created }
       }
 
       input.push(...(response.output as ResponseInput))
@@ -73,42 +90,36 @@ export class TodosAiService {
         input.push({
           type: 'function_call_output',
           call_id: call.call_id,
-          output: await this.executeTool(call, results),
+          output: await this.executeTool(call, created),
         })
       }
     }
 
-    throw AppError.internalServer(
-      'The agent exceeded the maximum number of steps',
-    )
+    return {
+      message: `I couldn't finish everything. Review your tasks before trying again.`,
+      data: created,
+    }
   }
 
   private async executeTool(
     call: ResponseFunctionToolCall,
-    results: ToolResult[],
+    created: Todo[],
   ): Promise<string> {
     try {
-      const result = await this.callFunction(
-        call.name,
-        JSON.parse(call.arguments),
-      )
-      results.push(result)
+      if (!Object.hasOwn(this.handlers, call.name)) {
+        return `Unknown function: ${call.name}`
+      }
 
-      return JSON.stringify(result.data)
+      const handler = this.handlers[call.name as ToolName]
+      const output = await handler(JSON.parse(call.arguments), created)
+
+      return JSON.stringify(output)
     } catch (error) {
       console.error(error)
-      return 'The tool failed.'
+
+      return error instanceof z.ZodError
+        ? `Invalid arguments: ${z.prettifyError(error)}`
+        : 'The tool failed.'
     }
-  }
-
-  private async callFunction(name: string, args: unknown): Promise<ToolResult> {
-    if (name === 'create_todo') {
-      const input = createTodoSchema.parse(createTodoToolSchema.parse(args))
-      const data = await this.todosService.createTodo(input)
-
-      return { tool: 'create_todo', data }
-    }
-
-    throw new Error(`Unknown function: ${name}`)
   }
 }
