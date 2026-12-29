@@ -23,7 +23,7 @@ const TOOL_DESCRIPTION = [
 export const tools = [
   zodResponsesFunction({
     name: 'create_todo',
-    description: TOOL_DESCRIPTION.join(''),
+    description: TOOL_DESCRIPTION.join('\n'),
     parameters: createTodoToolSchema,
   }),
 ]
