@@ -4,11 +4,11 @@ import { zValidator } from '@hono/zod-validator'
 import type { z } from 'zod'
 
 export const validate = <
+  T extends z.ZodType,
   Target extends keyof ValidationTargets,
-  Schema extends z.ZodType,
 >(
   target: Target,
-  schema: Schema,
+  schema: T,
 ) =>
   zValidator(target, schema, (result) => {
     if (!result.success) throw result.error
