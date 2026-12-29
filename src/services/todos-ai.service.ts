@@ -6,6 +6,7 @@ import type {
 import z from 'zod'
 
 import {
+  completeTodoToolSchema,
   createTodoToolSchema,
   listTodosToolSchema,
   ToolName,
@@ -25,8 +26,8 @@ const MAX_STEPS = 5
 const INSTRUCTIONS = [
   'You are a todo list assistant.',
   'Reply in the language the user uses, briefly.',
-  'You can only create, list and search tasks. If asked for anything else, say you cannot do it yet.',
-  'Only say a task was created if the tool confirms it. If it fails, say which one was not created.',
+  'You can only create, list, search and complete tasks. If asked for anything else, say you cannot do it yet.',
+  'Only say a task was completed if complete_todo confirms it.',
   'For any question about existing tasks, call list_todos again. Do not answer from earlier messages.',
   'When listing tasks, include every task returned by the tool, one per line.',
   'Only mention tasks returned by the tools. Never invent them.',
@@ -62,6 +63,14 @@ export class TodosAiService {
       todos.push(...todosFounded)
 
       return todosFounded
+    },
+    [ToolName.COMPLETE_TODO]: async (args, todos) => {
+      const { id } = completeTodoToolSchema.parse(args)
+
+      const completedTodo = await this.todosService.completeTodo({ id })
+      todos.push(completedTodo)
+
+      return completedTodo
     },
   }
 
