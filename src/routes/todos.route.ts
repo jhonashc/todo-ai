@@ -8,10 +8,7 @@ import { validate } from '@/middlewares/validator.middleware'
 
 import { TodosRepository } from '@/repositories/todos.repository'
 
-import {
-  createTodoSchema,
-  createTodosFromChatSchema,
-} from '@/schemas/todos.schema'
+import { createTodoSchema, todoChatSchema } from '@/schemas/todos.schema'
 
 import { TodosAiService } from '@/services/todos-ai.service'
 import { TodosServie } from '@/services/todos.service'
@@ -34,10 +31,8 @@ router.post('/', validate('json', createTodoSchema), async (c) => {
   )
 })
 
-router.post('/ai', validate('json', createTodosFromChatSchema), async (c) => {
-  const createdTodos = await todosAiService.createTodosFromChat(
-    c.req.valid('json'),
-  )
+router.post('/chat', validate('json', todoChatSchema), async (c) => {
+  const createdTodos = await todosAiService.chat(c.req.valid('json'))
 
   return c.json(
     {
