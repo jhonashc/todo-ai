@@ -1,6 +1,7 @@
 import type { ErrorHandler } from 'hono'
 
 import { StatusCodes } from 'http-status-codes'
+import OpenAI from 'openai'
 import { z } from 'zod'
 
 import { AppError } from '@/errors/app-error'
@@ -21,6 +22,16 @@ export const errorHandler: ErrorHandler = (error, c) => {
         errors: fieldErrors,
       },
       StatusCodes.BAD_REQUEST,
+    )
+  }
+
+  if (error instanceof OpenAI.APIError) {
+    return c.json(
+      {
+        success: false,
+        message: error.message,
+      },
+      error.status,
     )
   }
 
